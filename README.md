@@ -49,27 +49,30 @@ pip install open3d
 
 ### MetaFood3D
 
-1. Download the MetaFood3D dataset from [here](https://lorenz.ecn.purdue.edu/~food3d/)
-2. Extract and organize as follows:
+1. Request access to MetaFood3D through the [official Purdue University dataset website](https://lorenz.ecn.purdue.edu/~food3d/).
+2. After obtaining access, organize your local preprocessed data as follows:
 
 ```
 MetaFood3D/
-├── RGB/
-│   ├── apple/
-│   │   ├── apple_1.png
-│   │   └── ...
-│   └── ...
-├── Point_Cloud/
-│   ├── apple/
-│   │   ├── apple_1.ply
-│   │   └── ...
-│   └── ...
+├── Processed/Processed/Blender_render_images/
+│   └── <Category>/<object_id>/<object_id>/Original/*.png
+├── _MetaFood3D_new_Point_cloud/
+│   └── _MetaFood3D_new_Point_cloud/Point_cloud/1024/
+│       └── <Category>/<object_id>/*.ply
 └── _MetaFood3D_new_complete_dataset_nutrition_v2.xlsx
 ```
 
+Set `--data_dir` to the directory containing the RGB category folders and `--pointcloud_dir` to the directory containing the point-cloud category folders. Adjust the wrapper directories above to match your local extraction. The loader reads all images already present in `Original` folders; it does not extract or sample video frames.
+
+Images are paired with nutrition records and point clouds using category and object ID. These correspond to the spreadsheet columns `Object_name` and `Food_Type`. All RGB views of one object share its nutrition record and point cloud. Missing or ambiguous pairings and invalid nutrition values raise errors for inspection.
+
+RGB preprocessing consists of resizing to 224 × 224, tensor conversion, and ImageNet normalization. The loader applies no background removal or segmentation masks.
+
+The split follows the notebooks' class-stratified 80/20 image-level procedure using the supplied seed. Views of the same object can occur in both partitions. Sorted image paths make new splits repeatable; exact historical notebook membership requires the original image lists. Training saves `split_seed<seed>.json` in `--output_dir`, and evaluation reuses this file. This workflow has no separate test partition.
+
 ### SimpleFood45
 
-Download SimpleFood45 from [here](https://lorenz.ecn.purdue.edu/~gvinod/simplefood45/#:~:text=It%20contains%20images%20of%2045,%2C%20weight%2C%20and%20energy%20content) and organize similarly.
+Download SimpleFood45 from [here](https://lorenz.ecn.purdue.edu/~gvinod/simplefood45/#:~:text=It%20contains%20images%20of%2045,%2C%20weight%2C%20and%20energy%20content) and use dataset-specific preprocessing for the fine-tuning workflow.
 
 ## Training
 
@@ -77,7 +80,8 @@ Download SimpleFood45 from [here](https://lorenz.ecn.purdue.edu/~gvinod/simplefo
 
 ```bash
 python src/train.py \
-  --data_dir /path/to/MetaFood3D \
+  --data_dir /path/to/MetaFood3D/Processed/Processed/Blender_render_images \
+  --pointcloud_dir /path/to/MetaFood3D/_MetaFood3D_new_Point_cloud/_MetaFood3D_new_Point_cloud/Point_cloud/1024 \
   --excel_path /path/to/MetaFood3D/_MetaFood3D_new_complete_dataset_nutrition_v2.xlsx \
   --output_dir ./outputs \
   --epochs 25 \
@@ -87,17 +91,17 @@ python src/train.py \
 
 ### Multi-Seed Training
 
-For reproducible results as reported in the paper:
+For repeatable runs with different seeds:
 
 ```bash
 # Seed 7
-python src/train.py --data_dir /path/to/MetaFood3D --excel_path /path/to/excel --seed 7 --output_dir ./outputs/seed7
+python src/train.py --data_dir /path/to/MetaFood3D/Processed/Processed/Blender_render_images --pointcloud_dir /path/to/MetaFood3D/_MetaFood3D_new_Point_cloud/_MetaFood3D_new_Point_cloud/Point_cloud/1024 --excel_path /path/to/MetaFood3D/_MetaFood3D_new_complete_dataset_nutrition_v2.xlsx --seed 7 --output_dir ./outputs/seed7
 
 # Seed 13
-python src/train.py --data_dir /path/to/MetaFood3D --excel_path /path/to/excel --seed 13 --output_dir ./outputs/seed13
+python src/train.py --data_dir /path/to/MetaFood3D/Processed/Processed/Blender_render_images --pointcloud_dir /path/to/MetaFood3D/_MetaFood3D_new_Point_cloud/_MetaFood3D_new_Point_cloud/Point_cloud/1024 --excel_path /path/to/MetaFood3D/_MetaFood3D_new_complete_dataset_nutrition_v2.xlsx --seed 13 --output_dir ./outputs/seed13
 
 # Seed 2023
-python src/train.py --data_dir /path/to/MetaFood3D --excel_path /path/to/excel --seed 2023 --output_dir ./outputs/seed2023
+python src/train.py --data_dir /path/to/MetaFood3D/Processed/Processed/Blender_render_images --pointcloud_dir /path/to/MetaFood3D/_MetaFood3D_new_Point_cloud/_MetaFood3D_new_Point_cloud/Point_cloud/1024 --excel_path /path/to/MetaFood3D/_MetaFood3D_new_complete_dataset_nutrition_v2.xlsx --seed 2023 --output_dir ./outputs/seed2023
 ```
 
 ### Key Hyperparameters
@@ -110,35 +114,33 @@ python src/train.py --data_dir /path/to/MetaFood3D --excel_path /path/to/excel -
 
 ### Evaluate on MetaFood3D
 
+Evaluate the validation partition saved during training.
+
 ```bash
 # RGB-only mode (inference mode)
 python src/evaluate.py \
-  --data_dir /path/to/MetaFood3D \
-  --excel_path /path/to/excel \
+  --data_dir /path/to/MetaFood3D/Processed/Processed/Blender_render_images \
+  --pointcloud_dir /path/to/MetaFood3D/_MetaFood3D_new_Point_cloud/_MetaFood3D_new_Point_cloud/Point_cloud/1024 \
+  --excel_path /path/to/MetaFood3D/_MetaFood3D_new_complete_dataset_nutrition_v2.xlsx \
   --checkpoint ./outputs/best_model_seed7.pt \
+  --split_file ./outputs/split_seed7.json \
   --mode rgb_only \
   --output_file results_rgb.json
 
 # Multimodal mode (with point clouds)
 python src/evaluate.py \
-  --data_dir /path/to/MetaFood3D \
-  --excel_path /path/to/excel \
+  --data_dir /path/to/MetaFood3D/Processed/Processed/Blender_render_images \
+  --pointcloud_dir /path/to/MetaFood3D/_MetaFood3D_new_Point_cloud/_MetaFood3D_new_Point_cloud/Point_cloud/1024 \
+  --excel_path /path/to/MetaFood3D/_MetaFood3D_new_complete_dataset_nutrition_v2.xlsx \
   --checkpoint ./outputs/best_model_seed7.pt \
+  --split_file ./outputs/split_seed7.json \
   --mode multimodal \
   --output_file results_multimodal.json
 ```
 
 ### Cross-Dataset Evaluation on SimpleFood45
 
-```bash
-python src/evaluate.py \
-  --data_dir /path/to/SimpleFood45 \
-  --excel_path /path/to/SimpleFood45/labels.xlsx \
-  --checkpoint ./outputs/best_model_seed7.pt \
-  --mode rgb_only \
-  --num_classes 12 \
-  --output_file results_simplefood45.json
-```
+SimpleFood45 requires its separate fine-tuning workflow and dataset-specific labels. The MetaFood3D loader and split files above do not implement this workflow; changing `--num_classes` alone does not make a MetaFood3D checkpoint compatible with SimpleFood45.
 
 ## Citation
 
