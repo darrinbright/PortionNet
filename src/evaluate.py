@@ -68,18 +68,27 @@ def main(args):
     model.load_state_dict(checkpoint['model_state_dict'])
     print(f"Loaded checkpoint from epoch {checkpoint.get('epoch', 'unknown')}")
     
+    if not os.path.isfile(args.split_file):
+        raise FileNotFoundError(f"Saved training split not found: {args.split_file}")
     print("Loading dataset...")
-    _, test_loader = get_dataloaders(
+    _, val_loader = get_dataloaders(
         root_dir=args.data_dir,
         excel_path=args.excel_path,
         batch_size=args.batch_size,
         num_workers=args.num_workers,
         use_pointcloud=args.mode == 'multimodal',
-        train_split=0.8
+        train_split=0.8,
+        pointcloud_root=args.pointcloud_dir,
+        split_file=args.split_file
     )
+    data = val_loader.dataset.dataset
+    if len(data.classes) != args.num_classes:
+        raise ValueError("--num_classes must match the number of category directories.")
+    if "data_split" in checkpoint and checkpoint["data_split"] != data.split:
+        raise ValueError("The supplied split differs from the checkpoint training split.")
     
     print(f"\nEvaluating in {args.mode} mode...")
-    metrics = evaluate(model, test_loader, device, mode=args.mode)
+    metrics = evaluate(model, val_loader, device, mode=args.mode)
     
     print(f"\nEVALUATION RESULTS ({args.mode.upper()} MODE)")
     print(f"Classification Accuracy: {metrics['accuracy']:.2f}%")
@@ -98,6 +107,8 @@ if __name__ == '__main__':
     
     parser.add_argument('--data_dir', type=str, required=True)
     parser.add_argument('--excel_path', type=str, required=True)
+    parser.add_argument('--pointcloud_dir', type=str, default=None)
+    parser.add_argument('--split_file', type=str, required=True)
     parser.add_argument('--checkpoint', type=str, required=True)
     parser.add_argument('--num_classes', type=int, default=108)
     parser.add_argument('--feature_dim', type=int, default=256)
