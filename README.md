@@ -1,6 +1,6 @@
 # PortionNet: Distilling 3D Geometric Knowledge for Food Nutrition Estimation
 
-[![arXiv](https://img.shields.io/badge/arXiv-2512.22304-b31b1b.svg)](https://arxiv.org/abs/2512.22304)
+[![Paper](https://img.shields.io/badge/Paper-JCVIS-blue.svg)](https://doi.org/10.15353/jcvis.v11i1.10005)
 [![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.0+-ee4c2c.svg)](https://pytorch.org/)
 
@@ -10,7 +10,7 @@ Official PyTorch implementation of **PortionNet**, a novel cross-modal knowledge
 > Darrin Bright, Rakshith Raj, Kanchan Keisham  
 > Vellore Institute of Technology  
 > *Accepted at CVIS 2025 - 11th Annual Conference on Vision and Intelligent Systems*  
-> *arXiv preprint arXiv:2512.22304, 2025*
+> *Journal of Computational Vision and Imaging Systems, 11(1), 28–32, 2026*
 
 ## Overview
 
@@ -147,11 +147,16 @@ SimpleFood45 requires its separate fine-tuning workflow and dataset-specific lab
 If you find this work useful, please cite our paper:
 
 ```bibtex
-@article{bright2025portionnet,
+@article{bright2026portionnet,
   title={PortionNet: Distilling 3D Geometric Knowledge for Food Nutrition Estimation},
   author={Bright, Darrin and Raj, Rakshith and Keisham, Kanchan},
-  journal={arXiv preprint arXiv:2512.22304},
-  year={2025}
+  journal={Journal of Computational Vision and Imaging Systems},
+  volume={11},
+  number={1},
+  pages={28--32},
+  year={2026},
+  doi={10.15353/jcvis.v11i1.10005},
+  url={https://openjournals.uwaterloo.ca/index.php/vsl/article/view/7120}
 }
 ```
 
