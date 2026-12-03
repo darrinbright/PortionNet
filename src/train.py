@@ -116,6 +116,8 @@ def train(args):
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     print(f"Using device: {device}")
     
+    os.makedirs(args.output_dir, exist_ok=True)
+    split_file = os.path.join(args.output_dir, f"split_seed{args.seed}.json")
     print("Loading datasets...")
     train_loader, val_loader = get_dataloaders(
         root_dir=args.data_dir,
@@ -123,8 +125,16 @@ def train(args):
         batch_size=args.batch_size,
         num_workers=args.num_workers,
         use_pointcloud=True,
-        train_split=0.8
+        train_split=0.8,
+        pointcloud_root=args.pointcloud_dir,
+        seed=args.seed,
+        split_file=split_file
     )
+    data = train_loader.dataset.dataset
+    if data.seed != args.seed:
+        raise ValueError("Saved split seed differs from --seed.")
+    if len(data.classes) != args.num_classes:
+        raise ValueError("--num_classes must match the number of category directories.")
     
     print("Creating model...")
     model = PortionNet(num_classes=args.num_classes, feature_dim=args.feature_dim, num_heads=args.num_heads).to(device)
@@ -175,6 +185,7 @@ def train(args):
         if val_rgb_metrics['loss'] < best_val_loss:
             best_val_loss = val_rgb_metrics['loss']
             torch.save({
+                'data_split': data.split,
                 'epoch': epoch,
                 'model_state_dict': model.state_dict(),
                 'optimizer_state_dict': optimizer.state_dict(),
@@ -184,6 +195,7 @@ def train(args):
             print("✓ Saved best model")
     
     torch.save({
+        'data_split': data.split,
         'epoch': args.epochs,
         'model_state_dict': model.state_dict(),
         'optimizer_state_dict': optimizer.state_dict(),
@@ -202,6 +214,7 @@ if __name__ == '__main__':
     
     parser.add_argument('--data_dir', type=str, required=True)
     parser.add_argument('--excel_path', type=str, required=True)
+    parser.add_argument('--pointcloud_dir', type=str, required=True)
     parser.add_argument('--output_dir', type=str, default='./outputs')
     parser.add_argument('--num_classes', type=int, default=108)
     parser.add_argument('--feature_dim', type=int, default=256)
